@@ -1,0 +1,320 @@
+# Implementation Plan: NariRaksha — Verification, Testing, Polish & Hardening
+
+## Overview
+
+The core `nariraksha.html` is already implemented. These tasks cover: setting up the test harness, writing property-based and unit tests for all 25 correctness properties, verifying every acceptance criterion is met in the existing code, and applying targeted fixes and polish where gaps are found.
+
+All code tasks operate on `nariraksha.html` (inline JS/CSS) and a companion test file `nariraksha.test.js`. Tech stack: vanilla HTML/CSS/JS, localStorage, Web Speech API, DeviceMotion API, Geolocation API, Web Audio API, `sms:` URI scheme, fast-check, Vitest + jsdom.
+
+---
+
+## Tasks
+
+- [ ] 1. Set up test harness
+  - [ ] 1.1 Create `package.json` with Vitest, jsdom, and fast-check dependencies
+    - Add `vitest`, `@vitest/coverage-v8`, `jsdom`, and `fast-check` as dev dependencies
+    - Configure Vitest with `environment: 'jsdom'` and `globals: true`
+    - Add `test` script: `vitest --run`
+    - _Requirements: all (test infrastructure)_
+  - [ ] 1.2 Create `vitest.config.js` with jsdom environment and setup file path
+    - Point `setupFiles` to `test.setup.js`
+    - _Requirements: all (test infrastructure)_
+  - [ ] 1.3 Create `test.setup.js` to bootstrap the DOM from `nariraksha.html`
+    - Use `fs.readFileSync` to load `nariraksha.html` into `document.body.innerHTML`
+    - Mock `navigator.geolocation`, `SpeechRecognition`, `AudioContext`, `DeviceMotionEvent`
+    - Expose the global `S` object and all service functions by evaluating the inline script
+    - _Requirements: all (test infrastructure)_
+  - [ ] 1.4 Create `nariraksha.test.js` as the single test file with describe-block scaffolding
+    - One `describe` block per feature area matching the groups below
+    - Import `fc` from `fast-check`
+    - _Requirements: all (test infrastructure)_
+
+- [ ] 2. Auth_Service — OTP and PIN tests
+  - [ ] 2.1 Verify `submitOnboard()` sets `S.generatedOTP` to a 4-digit numeric string and navigates to `#otp-screen`
+    - Populate all required form fields before calling `submitOnboard()`
+    - Assert `S.generatedOTP` matches `/^\d{4}$/`
+    - Assert `#otp-screen` has class `active`
+    - _Requirements: 3.3_
+  - [ ]* 2.2 Write property test for Property 1: OTP generation on valid form submission
+    - **Property 1: OTP generation on valid form submission**
+    - **Validates: Requirements 3.3**
+    - Use `fc.record({ name: fc.string({minLength:1}), phone: fc.string({minLength:1}), city: fc.string({minLength:1}), police: fc.string({minLength:1}) })`
+    - Assert `S.generatedOTP` is a 4-digit string for every valid input
+  - [ ] 2.3 Verify `verifyOTP()` shows error and keeps screen unchanged on wrong OTP
+    - Set `S.generatedOTP = '1234'`, enter `'9999'`, call `verifyOTP()`
+    - Assert OTP error element is visible and screen has not changed
+    - _Requirements: 3.4_
+  - [ ]* 2.4 Write property test for Property 2: Wrong OTP shows error
+    - **Property 2: Wrong OTP shows error**
+    - **Validates: Requirements 3.4**
+    - Generate random 4-digit strings not equal to `S.generatedOTP`; assert error visible
+  - [ ] 2.5 Verify `finishSetupPin()` persists user profile and PIN to `localStorage`
+    - Set up `S.setupPinBuffer = '5678'` and a user object; call `finishSetupPin()`
+    - Assert `localStorage.getItem('nr_pin') === '5678'`
+    - Assert `JSON.parse(localStorage.getItem('nr_user'))` equals the user object
+    - _Requirements: 3.5_
+  - [ ]* 2.6 Write property test for Property 3: User profile and contacts localStorage round-trip
+    - **Property 3: User profile and contacts localStorage round-trip**
+    - **Validates: Requirements 3.5, 4.5**
+    - Use `fc.record` for profile and `fc.array(fc.record(...), {maxLength:5})` for contacts
+    - Serialise → deserialise → assert deep equality
+  - [ ] 2.7 Verify `checkLockPin()` increments `S.lockFailCount` on wrong PIN and locks after 3 failures
+    - Enter wrong PIN 3 times; assert `S.lockLocked === true`
+    - Assert lock message element is visible
+    - _Requirements: 19.4_
+  - [ ]* 2.8 Write property test for Property 23: Lockout after 3 failed PIN attempts
+    - **Property 23: Lockout after 3 failed PIN attempts**
+    - **Validates: Requirements 19.4**
+    - Generate random wrong PINs; simulate 3 consecutive failures; assert `S.lockLocked`
+  - [ ] 2.9 Verify `window.onload` routes to `#pin-lock` when `nr_user` and `nr_pin` exist in localStorage
+    - Pre-populate `localStorage` with `nr_user` and `nr_pin`; re-run `window.onload` logic
+    - Assert `#pin-lock` has class `active`
+    - _Requirements: 19.1_
+  - [ ]* 2.10 Write property test for Property 22: PIN required on app open
+    - **Property 22: PIN required on app open**
+    - **Validates: Requirements 19.1**
+    - Use arbitrary user profiles and PINs; assert routing to `#pin-lock`
+
+- [ ] 3. Contact_Manager tests
+  - [ ] 3.1 Verify `saveContact()` rejects a sixth contact and shows error
+    - Fill `S.contacts` with 5 entries; call `saveContact()` with a sixth; assert length still 5
+    - _Requirements: 4.1, 4.2_
+  - [ ]* 3.2 Write property test for Property 4: Contact list never exceeds 5
+    - **Property 4: Contact list never exceeds 5**
+    - **Validates: Requirements 4.1, 4.2**
+    - Use `fc.array(fc.record({name, phone}), {maxLength:10})`; assert `S.contacts.length <= 5`
+  - [ ] 3.3 Verify `deleteContact(i)` removes the correct entry and restores pre-add state
+    - Add a contact, record index, delete it; assert `S.contacts` equals original array
+    - _Requirements: 4.3_
+  - [ ]* 3.4 Write property test for Property 5: Contact add-then-delete round-trip
+    - **Property 5: Contact add-then-delete round-trip**
+    - **Validates: Requirements 4.3**
+    - Add arbitrary contact, delete by index; assert array returns to prior state
+  - [ ] 3.5 Verify `renderContacts()` produces DOM nodes containing each contact's name and phone
+    - Set `S.contacts` to 3 known entries; call `renderContacts()`; query DOM for each name/phone
+    - _Requirements: 4.4, 16.1_
+  - [ ]* 3.6 Write property test for Property 6: Contact rendering completeness
+    - **Property 6: Contact rendering completeness**
+    - **Validates: Requirements 4.4, 16.1**
+    - Use `fc.array(fc.record({name: fc.string({minLength:1}), phone: fc.string({minLength:1})}), {minLength:1, maxLength:5})`
+    - Assert each name and phone appears exactly once in the rendered DOM
+  - [ ] 3.7 Verify `openAddContact()` and `deleteContact()` open bio-modal before modifying contacts
+    - Call `openAddContact()`; assert `#bio-modal` is visible and `S.bioCallback` is set
+    - _Requirements: 16.3, 19.3_
+  - [ ]* 3.8 Write property test for Property 17: PIN gate prevents contact edits without authentication
+    - **Property 17: PIN gate prevents contact edits without authentication**
+    - **Validates: Requirements 16.3, 19.3**
+    - Assert bio-modal shown and `S.bioCallback` non-null before any contact mutation
+  - [ ] 3.9 Verify `checkBioPin()` invokes callback on correct PIN and shows error on wrong PIN
+    - Set `S.pin = '1234'`; test correct and incorrect buffers
+    - _Requirements: 16.4, 16.5_
+  - [ ]* 3.10 Write property test for Property 18: Correct PIN invokes bio callback; wrong PIN does not
+    - **Property 18: Correct PIN invokes bio callback; wrong PIN does not**
+    - **Validates: Requirements 16.4, 16.5**
+    - Use `fc.string({minLength:4, maxLength:4})` for PIN; assert callback invoked iff PIN matches
+
+- [ ] 4. SOS_Manager — activation trigger tests
+  - [ ] 4.1 Verify `tapSOS()` sets `S.sosActive = true` and shows `#sos-active` screen
+    - Call `tapSOS()`; assert `S.sosActive === true` and `#sos-active` has class `active`
+    - _Requirements: 14.2_
+  - [ ] 4.2 Verify triple `visibilitychange` (hidden) within 2s sets `S.sosActive = true`
+    - Fire 3 `visibilitychange` events with `document.hidden = true` within 2s
+    - Assert `S.sosActive === true`
+    - _Requirements: 5.1_
+  - [ ]* 4.3 Write property test for Property 7: Triple visibility-change triggers SOS
+    - **Property 7: Triple visibility-change triggers SOS**
+    - **Validates: Requirements 5.1**
+    - Simulate 3 hidden events within 2s for arbitrary initial states; assert `S.sosActive`
+  - [ ] 4.4 Verify shake detection: 10 consecutive seconds of delta > 15 m/s² triggers SOS
+    - Simulate `devicemotion` events at > 15 m/s² for 10 ticks; assert `S.sosActive === true`
+    - _Requirements: 6.1_
+  - [ ]* 4.5 Write property test for Property 8: Shake for 10 seconds triggers SOS
+    - **Property 8: Shake for 10 seconds triggers SOS**
+    - **Validates: Requirements 6.1**
+    - Use `fc.integer({min:16, max:100})` for delta; simulate 10 ticks; assert `S.sosActive`
+  - [ ] 4.6 Verify `#shake-indicator` becomes visible when shake delta > 15 m/s² before 10s threshold
+    - Simulate 1 `devicemotion` event at > 15 m/s²; assert `#shake-indicator` is visible
+    - _Requirements: 6.2_
+  - [ ]* 4.7 Write property test for Property 9: Shake indicator visible during shake
+    - **Property 9: Shake indicator visible during shake**
+    - **Validates: Requirements 6.2**
+    - Assert indicator visible for any delta > 15 m/s² before 10s elapses
+  - [ ] 4.8 Verify voice phrase detected 3 times within 30s triggers SOS
+    - Mock `SpeechRecognition` result events; fire 3 matches within 30s; assert `S.sosActive`
+    - _Requirements: 7.2_
+  - [ ]* 4.9 Write property test for Property 10: Voice phrase detected 3 times within 30s triggers SOS
+    - **Property 10: Voice phrase detected 3 times within 30s triggers SOS**
+    - **Validates: Requirements 7.2**
+    - Use `fc.string({minLength:1})` for phrase; simulate 3 matches; assert `S.sosActive`
+  - [ ] 4.10 Verify long-press does NOT immediately set `S.sosActive`; only confirm dialog does
+    - Call `startLongPress()`; assert `S.sosActive === false` immediately after call
+    - Call `confirmSOS()`; assert `S.sosActive === true`
+    - _Requirements: 14.3, 14.4_
+  - [ ]* 4.11 Write property test for Property 25: Long-press confirm dialog prevents immediate SOS
+    - **Property 25: Long-press confirm dialog prevents immediate SOS**
+    - **Validates: Requirements 14.3, 14.4**
+    - Assert `S.sosActive` remains false immediately after `startLongPress()` for any initial state
+
+- [ ] 5. SOS_Manager — active state and deactivation tests
+  - [ ] 5.1 Verify `activateSOS()` updates `#sos-contacts-status` to contain the user's name
+    - Set `S.user = { name: 'Priya', ... }`; call `activateSOS()`; assert status text contains 'Priya'
+    - _Requirements: 9.1_
+  - [ ]* 5.2 Write property test for Property 12: SOS activation status message contains user name
+    - **Property 12: SOS activation status message contains user name**
+    - **Validates: Requirements 9.1**
+    - Use `fc.string({minLength:1})` for name; assert status element contains name after `activateSOS()`
+  - [ ] 5.3 Verify `deactivateSOS()` sets `S.sosActive = false` and clears `S.dangerAlarmInterval`
+    - Activate SOS, then deactivate; assert `S.sosActive === false` and interval is null
+    - _Requirements: 9.6_
+  - [ ]* 5.4 Write property test for Property 13: Deactivating SOS clears active state
+    - **Property 13: Deactivating SOS clears active state**
+    - **Validates: Requirements 9.6**
+    - Assert `S.sosActive === false` and alarm interval null after `deactivateSOS()` for any active state
+
+- [ ] 6. Stealth mode tests
+  - [ ] 6.1 Verify `activateStealth()` shows `#stealth` screen while keeping `S.sosActive = true`
+    - Activate SOS, then call `activateStealth()`; assert `#stealth` active and `S.sosActive === true`
+    - _Requirements: 10.1, 10.5_
+  - [ ]* 6.2 Write property test for Property 14: Stealth mode preserves SOS active state
+    - **Property 14: Stealth mode preserves SOS active state**
+    - **Validates: Requirements 10.1, 10.5**
+    - Assert `S.sosActive` remains true after `activateStealth()` for any SOS-active state
+  - [ ] 6.3 Verify stealth contacts modal shows only `S.contacts` entries
+    - Set `S.contacts` to 2 known entries; call `openStealthContacts()`; assert only those 2 appear
+    - _Requirements: 10.4_
+  - [ ]* 6.4 Write property test for Property 15: Stealth contacts shows only trusted contacts
+    - **Property 15: Stealth contacts shows only trusted contacts**
+    - **Validates: Requirements 10.4**
+    - Use `fc.array(fc.record({name, phone}), {maxLength:5})`; assert modal contains exactly those entries
+  - [ ] 6.5 Verify triple-tap + correct PIN exits stealth screen
+    - Simulate 3 rapid taps on stealth screen; enter correct PIN in bio-modal; assert stealth screen inactive
+    - _Requirements: 10.7_
+  - [ ]* 6.6 Write property test for Property 16: Triple-tap + correct PIN exits stealth
+    - **Property 16: Triple-tap + correct PIN exits stealth**
+    - **Validates: Requirements 10.7**
+    - Assert stealth screen dismissed after triple-tap + correct PIN for any valid PIN
+  - [ ] 6.7 Verify stealth screen does not contain payment app icons (PhonePe, Google Pay, Gallery, Photos)
+    - Query `#stealth` DOM for payment/gallery icon text or data attributes; assert none present
+    - _Requirements: 10.3_
+
+- [ ] 7. Location_Service and AI_Subsystem tests
+  - [ ] 7.1 Verify `startLocationWatch()` updates `#loc-coords` on each geolocation fix
+    - Mock `navigator.geolocation.watchPosition`; fire a position callback; assert `#loc-coords` updated
+    - _Requirements: 17.1_
+  - [ ]* 7.2 Write property test for Property 19: Location watch updates coordinates display
+    - **Property 19: Location watch updates coordinates display**
+    - **Validates: Requirements 17.1**
+    - Use `fc.float()` for lat/lng; assert `#loc-coords` contains those values after position callback
+  - [ ] 7.3 Verify `checkDangerZone()` shows `#danger-banner` and sets `S.dangerAlarmInterval` for danger coords
+    - Pass coordinates where `Math.floor(lat * 10) % 2 === 1`; assert banner visible and interval non-null
+    - _Requirements: 8.1, 8.2, 17.4_
+  - [ ]* 7.4 Write property test for Property 11: Danger zone coordinates show banner and start alarm
+    - **Property 11: Danger zone coordinates show banner and start alarm**
+    - **Validates: Requirements 8.1, 8.2, 17.4**
+    - Use `fc.float()` filtered to danger-zone values; assert banner and interval state
+
+- [ ] 8. Voice_Service tests
+  - [ ] 8.1 Verify `saveVoicePhrase()` updates `S.voicePhrase`, persists to localStorage, and updates display element
+    - Call `saveVoicePhrase()` with a custom phrase; assert all three side effects
+    - _Requirements: 18.1, 18.2_
+  - [ ]* 8.2 Write property test for Property 20: Voice phrase persistence round-trip
+    - **Property 20: Voice phrase persistence round-trip**
+    - **Validates: Requirements 18.1, 18.2**
+    - Use `fc.string({minLength:1})`; assert `S.voicePhrase`, localStorage, and display all match
+  - [ ] 8.3 Verify voice toggle sets `S.voiceEnabled` and starts/stops recognition accordingly
+    - Toggle on; assert `S.voiceEnabled === true` and `S.recognition` non-null
+    - Toggle off; assert `S.voiceEnabled === false`
+    - _Requirements: 18.3, 18.4, 18.5_
+  - [ ]* 8.4 Write property test for Property 21: Voice toggle enables and disables recognition
+    - **Property 21: Voice toggle enables and disables recognition**
+    - **Validates: Requirements 18.3, 18.4, 18.5**
+    - Assert `S.voiceEnabled` matches toggle state for any initial state
+
+- [ ] 9. Navigation tests
+  - [ ] 9.1 Verify `switchPage(name)` makes `#page-{name}` the only active page and `#nav-{name}` the only active nav button
+    - Call `switchPage` for each of `['home', 'contacts', 'location', 'voice']`; assert exclusivity
+    - _Requirements: 15.2_
+  - [ ]* 9.2 Write property test for Property 24: Navigation tab switches active page
+    - **Property 24: Navigation tab switches active page**
+    - **Validates: Requirements 15.2**
+    - Use `fc.constantFrom('home','contacts','location','voice')`; assert only target page/nav active
+  - [ ] 9.3 Verify bottom nav contains exactly 4 tab buttons
+    - Query `#bottom-nav` children; assert count === 4
+    - _Requirements: 14.7, 15.1_
+
+- [ ] 10. Checkpoint — core tests passing
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [ ] 11. UI content and tagline verification
+  - [ ] 11.1 Verify all 11 tagline strings from Requirement 21 are present in the correct DOM elements
+    - Assert splash screen contains "Your safety is our first priority"
+    - Assert onboarding subtitle contains "Because every step matters"
+    - Assert loading label contains "Setting up your safety shield..."
+    - Assert home screen subtitle contains "Your guardian, always with you"
+    - Assert SOS confirm dialog contains "Help is on the way. Stay calm."
+    - Assert post-SOS screen contains "You are safe now. We're always here."
+    - Assert empty contacts prompt contains "Add trusted contacts — your safety network starts here"
+    - Assert Location page header contains "Walk fearless, we've got your back"
+    - Assert Voice Command page header contains "Speak up. We're listening."
+    - Assert danger banner contains "You are in a high-risk area. Stay alert."
+    - _Requirements: 21.1–21.11_
+  - [ ] 11.2 Verify splash screen shows logo, app name "NariRaksha", and tagline; auto-navigates after 2s
+    - Assert `#splash` contains logo element, name text, and tagline text
+    - Mock `setTimeout`; assert navigation fires at 2000ms
+    - _Requirements: 1.1, 1.2, 13.1, 13.2_
+  - [ ] 11.3 Verify home screen profile icon renders all four user fields (name, phone, city, police)
+    - Set `S.user` with known values; open profile modal; assert all four fields visible
+    - _Requirements: 14.5_
+  - [ ] 11.4 Verify empty contacts state shows correct prompt text
+    - Set `S.contacts = []`; call `renderContacts()`; assert prompt text visible
+    - _Requirements: 21.7_
+
+- [ ] 12. Splash screen routing unit tests
+  - [ ] 12.1 Verify `window.onload` routes to `#onboard` when no saved user exists
+    - Clear localStorage; run load handler; assert `#onboard` active
+    - _Requirements: 3.1_
+  - [ ] 12.2 Verify `window.onload` routes to `#pin-lock` when saved user and PIN exist
+    - Pre-populate `nr_user` and `nr_pin`; run load handler; assert `#pin-lock` active
+    - _Requirements: 19.1_
+
+- [ ] 13. Onboarding form validation unit tests
+  - [ ] 13.1 Verify `submitOnboard()` rejects submission when any required field is empty
+    - Leave name empty; call `submitOnboard()`; assert `S.generatedOTP` is not set and screen unchanged
+    - _Requirements: 3.2_
+  - [ ] 13.2 Verify OTP input auto-focus chain advances to next box on digit entry (`otpNext`)
+    - Simulate input event on first OTP box; assert focus moves to second box
+    - _Requirements: 3.3_
+  - [ ] 13.3 Verify PIN dot visual update (`updatePinDots`) fills correct number of dots
+    - Call `updatePinDots('lock', '12')`; assert 2 dots filled and 2 empty
+    - _Requirements: 19.1_
+
+- [ ] 14. Hardening — fix any gaps found during testing
+  - [ ] 14.1 If `S.pin` is stored as plain text, add a note in code comments acknowledging the security trade-off and ensure no accidental console logging of the PIN value
+    - Audit `nariraksha.html` for any `console.log` calls that output `S.pin` or `nr_pin`; remove them
+    - _Requirements: 12.1_
+  - [ ] 14.2 Verify `saveContact()` persists updated contacts array to localStorage immediately after every add/delete
+    - After `saveContact()` and `deleteContact()`, assert `localStorage.getItem('nr_contacts')` reflects the change
+    - _Requirements: 4.5_
+  - [ ] 14.3 Verify `startVoiceRecognition()` returns early (no crash) when `SpeechRecognition` is not available
+    - Delete `window.SpeechRecognition` and `window.webkitSpeechRecognition`; call `startVoiceRecognition()`; assert no exception thrown
+    - _Requirements: 7.4_
+  - [ ] 14.4 Verify `triggerAlarm()` does not throw when `AudioContext` creation fails
+    - Mock `AudioContext` to throw; call `triggerAlarm()`; assert no uncaught exception
+    - _Requirements: 17.4_
+  - [ ] 14.5 Verify `saveVoicePhrase()` returns early without saving when phrase input is empty
+    - Set phrase input to empty string; call `saveVoicePhrase()`; assert `S.voicePhrase` unchanged
+    - _Requirements: 18.2_
+
+- [ ] 15. Final checkpoint — all tests passing
+  - Ensure all tests pass, ask the user if questions arise.
+
+---
+
+## Notes
+
+- Tasks marked with `*` are optional and can be skipped for a faster MVP pass
+- Each task references specific requirements for traceability
+- All 25 correctness properties from `design.md` are covered by property-based test sub-tasks (tasks 2.2, 2.4, 2.6, 2.8, 2.10, 3.2, 3.4, 3.6, 3.8, 3.10, 4.3, 4.5, 4.7, 4.9, 4.11, 5.2, 5.4, 6.2, 6.4, 6.6, 7.2, 7.4, 8.2, 8.4, 9.2)
+- Property tests use `fc.assert` with `numRuns: 100` minimum per the design spec
+- Each property test must include the comment: `// Feature: nariraksha, Property N: {property_text}`
+- Unit tests cover specific examples, edge cases, and all tagline strings
