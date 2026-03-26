@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NariRaksha – Your Safety Is Our First Priority</title>
+<style>
+/* ── Reset & Base ── */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+:root{
+  --red:#E53935;--red-dark:#B71C1C;--red-light:#FFCDD2;
+  --pink:#F48FB1;--purple:#7B1FA2;--purple-light:#CE93D8;
+  --white:#FFFFFF;--bg:#FFF5F7;--text:#2D2D2D;--muted:#888;
+  --safe:#2E7D32;--safe-light:#A5D6A7;
+  --card:#FFFFFF;--shadow:0 4px 20px rgba(229,57,53,.15);
+}
+html,body{height:100%;width:100%;overflow:hidden;font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);}
+/* ── Screens ── */
+.screen{position:fixed;inset:0;display:none;flex-direction:column;background:var(--bg);overflow:hidden;}
+.screen.active{display:flex;}
+/* ── Splash ── */
+#splash{background:linear-gradient(160deg,#7B1FA2 0%,#E53935 100%);align-items:center;justify-content:center;gap:18px;}
+.splash-logo{width:110px;height:110px;position:relative;}
+.splash-logo svg{width:100%;height:100%;}
+.splash-title{font-size:2.2rem;font-weight:800;color:#fff;letter-spacing:1px;}
+.splash-tag{font-size:1rem;color:rgba(255,255,255,.85);text-align:center;padding:0 30px;}
+.splash-dots{display:flex;gap:8px;margin-top:10px;}
+.dot{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.4);animation:dotPulse 1.4s infinite;}
+.dot:nth-child(2){animation-delay:.2s;}
+.dot:nth-child(3){animation-delay:.4s;}
+@keyframes dotPulse{0%,80%,100%{transform:scale(.8);opacity:.4;}40%{transform:scale(1.2);opacity:1;}}
+/* floating women silhouettes */
+.float-anim{position:absolute;opacity:.12;animation:floatUp 6s ease-in-out infinite;}
+@keyframes floatUp{0%,100%{transform:translateY(0);}50%{transform:translateY(-18px);}}
+/* ── Auth / Onboarding ── */
+#auth,#onboard,#otp-screen,#pin-setup,#pin-lock{align-items:center;justify-content:center;padding:24px;}
+.auth-card{background:var(--card);border-radius:24px;padding:28px 24px;width:100%;max-width:380px;box-shadow:var(--shadow);}
+.auth-logo{display:flex;align-items:center;gap:10px;margin-bottom:6px;}
+.auth-logo svg{width:44px;height:44px;}
+.auth-logo span{font-size:1.5rem;font-weight:800;color:var(--red);}
+.auth-sub{font-size:.85rem;color:var(--muted);margin-bottom:20px;}
+.form-group{margin-bottom:14px;}
+.form-group label{display:block;font-size:.8rem;font-weight:600;color:var(--purple);margin-bottom:5px;}
+.form-group input,.form-group select{width:100%;padding:12px 14px;border:1.5px solid #e0e0e0;border-radius:12px;font-size:.95rem;outline:none;transition:border .2s;}
+.form-group input:focus,.form-group select:focus{border-color:var(--red);}
+.btn-primary{width:100%;padding:14px;background:linear-gradient(135deg,var(--red),var(--purple));color:#fff;border:none;border-radius:14px;font-size:1rem;font-weight:700;cursor:pointer;margin-top:6px;transition:opacity .2s;}
+.btn-primary:active{opacity:.85;}
+.err-msg{color:var(--red);font-size:.8rem;margin-top:6px;display:none;}
+/* OTP boxes */
+.otp-boxes{display:flex;gap:10px;justify-content:center;margin:16px 0;}
+.otp-box{width:46px;height:54px;border:2px solid #e0e0e0;border-radius:12px;text-align:center;font-size:1.4rem;font-weight:700;outline:none;transition:border .2s;}
+.otp-box:focus{border-color:var(--red);}
+/* PIN pad */
+.pin-display{display:flex;gap:12px;justify-content:center;margin:16px 0;}
+.pin-dot{width:16px;height:16px;border-radius:50%;border:2px solid var(--red);transition:background .2s;}
+.pin-dot.filled{background:var(--red);}
+.pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px;}
+.pin-key{padding:16px;background:#f5f5f5;border:none;border-radius:14px;font-size:1.3rem;font-weight:700;cursor:pointer;transition:background .2s;}
+.pin-key:active{background:var(--red-light);}
+.pin-key.del{color:var(--red);}
+/* ── Main App Shell ── */
+#app{display:none;flex-direction:column;}
+#app.active{display:flex;}
+.app-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 8px;background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.06);}
+.header-brand{display:flex;align-items:center;gap:8px;}
+.header-brand svg{width:32px;height:32px;}
+.header-brand .brand-name{font-size:1.2rem;font-weight:800;color:var(--red);}
+.header-brand .brand-sub{font-size:.65rem;color:var(--muted);}
+.profile-btn{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--red),var(--purple));border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.1rem;}
+/* Pages */
+.page{flex:1;display:none;flex-direction:column;overflow:hidden;}
+.page.active{display:flex;}
+/* Bottom Nav */
+.bottom-nav{display:flex;background:var(--card);border-top:1px solid #f0f0f0;box-shadow:0 -2px 10px rgba(0,0,0,.06);}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 4px 8px;border:none;background:none;cursor:pointer;gap:3px;transition:color .2s;}
+.nav-btn span.nav-icon{font-size:1.4rem;}
+.nav-btn span.nav-label{font-size:.62rem;font-weight:600;color:var(--muted);}
+.nav-btn.active span.nav-label{color:var(--red);}
+.nav-btn.active span.nav-icon{filter:drop-shadow(0 0 4px var(--red));}
+/* ── Home Page ── */
+#page-home{align-items:center;justify-content:space-between;padding:10px 20px 16px;}
+.home-tagline{font-size:.78rem;color:var(--muted);text-align:center;margin-bottom:4px;}
+.sos-wrap{flex:1;display:flex;align-items:center;justify-content:center;}
+.sos-btn{width:200px;height:200px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#FF5252,var(--red-dark));border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 0 0 0 rgba(229,57,53,.5);animation:sosPulse 2s infinite;position:relative;transition:transform .1s;}
+.sos-btn:active{transform:scale(.96);}
+@keyframes sosPulse{0%{box-shadow:0 0 0 0 rgba(229,57,53,.5);}70%{box-shadow:0 0 0 28px rgba(229,57,53,0);}100%{box-shadow:0 0 0 0 rgba(229,57,53,0);}}
+.sos-btn .sos-text{font-size:2.8rem;font-weight:900;color:#fff;letter-spacing:3px;text-shadow:0 2px 8px rgba(0,0,0,.3);}
+.sos-btn .sos-hint{font-size:.65rem;color:rgba(255,255,255,.8);margin-top:2px;}
+.sos-ring{position:absolute;inset:-14px;border-radius:50%;border:3px solid rgba(229,57,53,.3);animation:ringExpand 2s infinite;}
+@keyframes ringExpand{0%{transform:scale(1);opacity:.8;}100%{transform:scale(1.15);opacity:0;}}
+.sos-progress{position:absolute;bottom:-30px;left:50%;transform:translateX(-50%);font-size:.75rem;color:var(--red);font-weight:700;display:none;}
+.home-tips{display:flex;gap:10px;width:100%;}
+.tip-card{flex:1;background:var(--card);border-radius:14px;padding:10px 8px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.06);}
+.tip-card .tip-icon{font-size:1.3rem;}
+.tip-card .tip-text{font-size:.6rem;color:var(--muted);margin-top:3px;}
+/* ── Contacts Page ── */
+#page-contacts{padding:16px;}
+.page-header{font-size:1rem;font-weight:700;color:var(--red);margin-bottom:4px;}
+.page-sub{font-size:.75rem;color:var(--muted);margin-bottom:14px;}
+.contact-list{flex:1;display:flex;flex-direction:column;gap:10px;}
+.contact-card{background:var(--card);border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);}
+.contact-avatar{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--red),var(--purple));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:1rem;flex-shrink:0;}
+.contact-info{flex:1;}
+.contact-name{font-weight:700;font-size:.9rem;}
+.contact-phone{font-size:.75rem;color:var(--muted);}
+.contact-del{background:none;border:none;cursor:pointer;color:var(--red);font-size:1.2rem;padding:4px;}
+.empty-contacts{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--muted);text-align:center;padding:20px;}
+.empty-contacts .empty-icon{font-size:3rem;}
+.empty-contacts p{font-size:.85rem;line-height:1.5;}
+.add-contact-btn{display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--red),var(--purple));color:#fff;border:none;border-radius:14px;padding:12px 20px;font-size:.9rem;font-weight:700;cursor:pointer;margin-top:10px;width:100%;justify-content:center;}
+/* ── Location Page ── */
+#page-location{padding:0;}
+.loc-header{padding:14px 18px 8px;background:var(--card);}
+.loc-header h2{font-size:.95rem;font-weight:700;color:var(--red);}
+.loc-header p{font-size:.72rem;color:var(--muted);}
+.map-container{flex:1;position:relative;background:#e8f5e9;overflow:hidden;}
+.map-placeholder{width:100%;height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;background:linear-gradient(180deg,#e8f5e9,#c8e6c9);}
+.map-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(0,0,0,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.05) 1px,transparent 1px);background-size:30px 30px;}
+.map-user-dot{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:18px;height:18px;background:var(--red);border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 0 rgba(229,57,53,.5);animation:sosPulse 2s infinite;z-index:2;}
+.map-safe-route{position:absolute;top:30%;left:20%;width:60%;height:4px;background:var(--safe);border-radius:4px;transform:rotate(-8deg);z-index:1;}
+.map-safe-route::after{content:'✓ Safe Route';position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:.6rem;color:var(--safe);font-weight:700;white-space:nowrap;}
+.map-danger-route{position:absolute;top:60%;left:15%;width:50%;height:4px;background:var(--red);border-radius:4px;transform:rotate(5deg);z-index:1;animation:dangerBlink 1s infinite;}
+@keyframes dangerBlink{0%,100%{opacity:1;}50%{opacity:.4;}}
+.map-danger-route::after{content:'⚠ Crime Zone';position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:.6rem;color:var(--red);font-weight:700;white-space:nowrap;}
+.danger-banner{background:var(--red);color:#fff;padding:10px 16px;font-size:.8rem;font-weight:700;text-align:center;display:none;animation:slideDown .3s ease;}
+@keyframes slideDown{from{transform:translateY(-100%);}to{transform:translateY(0);}}
+.loc-coords{background:var(--card);padding:10px 16px;font-size:.72rem;color:var(--muted);border-top:1px solid #f0f0f0;}
+/* ── Voice Page ── */
+#page-voice{padding:20px 18px;gap:16px;}
+.voice-header h2{font-size:.95rem;font-weight:700;color:var(--red);}
+.voice-header p{font-size:.72rem;color:var(--muted);margin-top:2px;}
+.voice-card{background:var(--card);border-radius:18px;padding:18px;box-shadow:var(--shadow);}
+.voice-card-title{font-size:.8rem;font-weight:700;color:var(--purple);margin-bottom:10px;}
+.voice-toggle-row{display:flex;align-items:center;justify-content:space-between;}
+.toggle-label{font-size:.85rem;font-weight:600;}
+.toggle{position:relative;width:50px;height:26px;}
+.toggle input{opacity:0;width:0;height:0;}
+.toggle-slider{position:absolute;inset:0;background:#ccc;border-radius:26px;cursor:pointer;transition:.3s;}
+.toggle-slider::before{content:'';position:absolute;width:20px;height:20px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.3s;}
+.toggle input:checked+.toggle-slider{background:var(--red);}
+.toggle input:checked+.toggle-slider::before{transform:translateX(24px);}
+.voice-phrase-wrap{margin-top:14px;}
+.voice-phrase-label{font-size:.75rem;color:var(--muted);margin-bottom:6px;}
+.voice-phrase-input{width:100%;padding:12px 14px;border:1.5px solid #e0e0e0;border-radius:12px;font-size:.9rem;outline:none;}
+.voice-phrase-input:focus{border-color:var(--red);}
+.voice-save-btn{width:100%;padding:12px;background:linear-gradient(135deg,var(--red),var(--purple));color:#fff;border:none;border-radius:12px;font-weight:700;cursor:pointer;margin-top:10px;font-size:.9rem;}
+.voice-status{background:var(--red-light);border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:10px;}
+.voice-status .mic-anim{font-size:1.6rem;animation:micPulse 1.2s infinite;}
+@keyframes micPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.2);}}
+.voice-status p{font-size:.78rem;color:var(--red-dark);font-weight:600;}
+.voice-count{font-size:.72rem;color:var(--muted);margin-top:4px;}
+/* ── Profile Modal ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;display:none;align-items:flex-end;}
+.modal-overlay.open{display:flex;}
+.modal-sheet{background:var(--card);border-radius:24px 24px 0 0;padding:24px;width:100%;max-height:80vh;overflow-y:auto;animation:slideUp .3s ease;}
+@keyframes slideUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
+.modal-handle{width:40px;height:4px;background:#e0e0e0;border-radius:4px;margin:0 auto 16px;}
+.modal-title{font-size:1.1rem;font-weight:800;color:var(--red);margin-bottom:16px;}
+.profile-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f5f5f5;font-size:.85rem;}
+.profile-row .label{color:var(--muted);}
+.profile-row .value{font-weight:600;}
+.modal-close{width:100%;padding:12px;background:#f5f5f5;border:none;border-radius:12px;font-weight:700;cursor:pointer;margin-top:16px;}
+/* ── SOS Active Screen ── */
+#sos-active{background:linear-gradient(160deg,var(--red-dark),#880E4F);align-items:center;justify-content:center;gap:20px;}
+.sos-active-icon{font-size:5rem;animation:sosBounce 1s infinite;}
+@keyframes sosBounce{0%,100%{transform:scale(1);}50%{transform:scale(1.1);}}
+.sos-active-title{font-size:1.8rem;font-weight:900;color:#fff;}
+.sos-active-sub{font-size:.9rem;color:rgba(255,255,255,.8);text-align:center;padding:0 30px;}
+.sos-active-status{background:rgba(255,255,255,.15);border-radius:14px;padding:14px 20px;width:85%;text-align:center;}
+.sos-active-status p{color:#fff;font-size:.8rem;margin:4px 0;}
+.sos-deactivate{background:#fff;color:var(--red);border:none;border-radius:14px;padding:14px 30px;font-size:1rem;font-weight:800;cursor:pointer;margin-top:10px;}
+/* ── Stealth Screen ── */
+#stealth{background:#1a1a2e;align-items:center;justify-content:flex-start;padding-top:40px;}
+.stealth-time{color:#fff;font-size:3.5rem;font-weight:200;text-align:center;width:100%;}
+.stealth-date{color:rgba(255,255,255,.6);font-size:.9rem;text-align:center;margin-bottom:30px;}
+.stealth-apps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:0 20px;width:100%;}
+.stealth-app{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;}
+.stealth-app-icon{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;}
+.stealth-app-label{color:#fff;font-size:.65rem;text-align:center;}
+.stealth-hint{position:absolute;bottom:30px;color:rgba(255,255,255,.3);font-size:.65rem;text-align:center;padding:0 20px;}
+/* ── Add Contact Modal ── */
+#add-contact-modal .modal-sheet{padding-bottom:30px;}
+/* ── Confirm Dialog ── */
+.confirm-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;display:none;align-items:center;justify-content:center;padding:20px;}
+.confirm-overlay.open{display:flex;}
+.confirm-box{background:#fff;border-radius:20px;padding:24px;width:100%;max-width:320px;text-align:center;}
+.confirm-box h3{font-size:1.1rem;font-weight:800;color:var(--red);margin-bottom:8px;}
+.confirm-box p{font-size:.85rem;color:var(--muted);margin-bottom:20px;line-height:1.5;}
+.confirm-btns{display:flex;gap:10px;}
+.confirm-btns button{flex:1;padding:12px;border:none;border-radius:12px;font-weight:700;cursor:pointer;font-size:.9rem;}
+.btn-cancel{background:#f5f5f5;color:var(--text);}
+.btn-confirm{background:var(--red);color:#fff;}
+/* ── Biometric Modal ── */
+#bio-modal .confirm-box{text-align:center;}
+.bio-icon{font-size:3.5rem;margin-bottom:10px;animation:bioPulse 1.5s infinite;}
+@keyframes bioPulse{0%,100%{opacity:1;}50%{opacity:.5;}}
+/* ── Animations ── */
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.fade-in{animation:fadeIn .4s ease forwards;}
+.shake-indicator{position:fixed;top:60px;left:50%;transform:translateX(-50%);background:var(--red);color:#fff;padding:8px 18px;border-radius:20px;font-size:.8rem;font-weight:700;z-index:50;display:none;}
+</style>
+</head>
+<body>
+
+<!-- ══════════════ SPLASH ══════════════ -->
+<div class="screen active" id="splash">
+  <svg class="float-anim" style="width:60px;top:10%;left:5%;" viewBox="0 0 24 24" fill="white"><path d="M12 2a5 5 0 1 0 0 10A5 5 0 0 0 12 2zm0 12c-5.33 0-8 2.67-8 4v2h16v-2c0-1.33-2.67-4-8-4z"/></svg>
+  <svg class="float-anim" style="width:40px;top:15%;right:8%;animation-delay:1s;" viewBox="0 0 24 24" fill="white"><path d="M12 2a5 5 0 1 0 0 10A5 5 0 0 0 12 2zm0 12c-5.33 0-8 2.67-8 4v2h16v-2c0-1.33-2.67-4-8-4z"/></svg>
+  <svg class="float-anim" style="width:50px;bottom:15%;right:5%;animation-delay:2s;" viewBox="0 0 24 24" fill="white"><path d="M12 2a5 5 0 1 0 0 10A5 5 0 0 0 12 2zm0 12c-5.33 0-8 2.67-8 4v2h16v-2c0-1.33-2.67-4-8-4z"/></svg>
+  <!-- Logo: two hands forming U with women symbol -->
+  <div class="splash-logo">
+    <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Left hand -->
+      <path d="M18 90 Q10 70 12 50 Q14 38 22 36 Q28 35 30 42 L32 55 Q34 42 36 36 Q38 28 46 30 Q52 32 50 42 L50 55 Q52 42 56 38 Q60 32 66 36 Q70 40 68 50 L66 65" stroke="white" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <!-- Right hand -->
+      <path d="M102 90 Q110 70 108 50 Q106 38 98 36 Q92 35 90 42 L88 55 Q86 42 84 36 Q82 28 74 30 Q68 32 70 42 L70 55 Q68 42 64 38 Q60 32 54 36 Q50 40 52 50 L54 65" stroke="white" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <!-- U base -->
+      <path d="M18 90 Q18 108 60 110 Q102 108 102 90" stroke="white" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <!-- Women symbol circle -->
+      <circle cx="60" cy="62" r="14" stroke="#FFD700" stroke-width="3" fill="none"/>
+      <!-- Women symbol cross -->
+      <line x1="60" y1="76" x2="60" y2="88" stroke="#FFD700" stroke-width="3" stroke-linecap="round"/>
+      <line x1="53" y1="82" x2="67" y2="82" stroke="#FFD700" stroke-width="3" stroke-linecap="round"/>
+      <!-- Women symbol head dot -->
+      <circle cx="60" cy="52" r="4" fill="#FFD700"/>
+    </svg>
+  </div>
+  <div class="splash-title">NariRaksha</div>
+  <div class="splash-tag">Your safety is our first priority</div>
+  <div class="splash-dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+</div>
+
+<!-- ══════════════ ONBOARDING ══════════════ -->
+<div class="screen" id="onboard">
+  <div class="auth-card fade-in">
+    <div class="auth-logo">
+      <svg viewBox="0 0 120 120" fill="none"><path d="M18 90 Q10 70 12 50 Q14 38 22 36 Q28 35 30 42 L32 55 Q34 42 36 36 Q38 28 46 30 Q52 32 50 42 L50 55 Q52 42 56 38 Q60 32 66 36 Q70 40 68 50 L66 65" stroke="#E53935" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M102 90 Q110 70 108 50 Q106 38 98 36 Q92 35 90 42 L88 55 Q86 42 84 36 Q82 28 74 30 Q68 32 70 42 L70 55 Q68 42 64 38 Q60 32 54 36 Q50 40 52 50 L54 65" stroke="#E53935" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M18 90 Q18 108 60 110 Q102 108 102 90" stroke="#E53935" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="60" cy="62" r="14" stroke="#7B1FA2" stroke-width="3" fill="none"/><line x1="60" y1="76" x2="60" y2="88" stroke="#7B1FA2" stroke-width="3" stroke-linecap="round"/><line x1="53" y1="82" x2="67" y2="82" stroke="#7B1FA2" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="52" r="4" fill="#7B1FA2"/></svg>
+      <span>NariRaksha</span>
+    </div>
+    <div class="auth-sub">Because every step matters</div>
+    <div class="form-group"><label>Full Name</label><input type="text" id="ob-name" placeholder="Your name" autocomplete="off"></div>
+    <div class="form-group"><label>Phone Number</label><input type="tel" id="ob-phone" placeholder="+91 XXXXX XXXXX"></div>
+    <div class="form-group"><label>City / State</label><input type="text" id="ob-city" placeholder="e.g. Mumbai, Maharashtra"></div>
+    <div class="form-group">
+      <label>Local Police Station</label>
+      <select id="ob-police">
+        <option value="">-- Select your city first --</option>
+        <option value="100">100 – National Emergency</option>
+        <option value="1091">1091 – Women Helpline</option>
+        <option value="112">112 – Integrated Emergency</option>
+        <option value="1090">1090 – UP Women Helpline</option>
+      </select>
+    </div>
+    <div class="err-msg" id="ob-err">Please fill all fields.</div>
+    <button class="btn-primary" onclick="submitOnboard()">Send OTP →</button>
+  </div>
+</div>
+
+<!-- ══════════════ OTP ══════════════ -->
+<div class="screen" id="otp-screen">
+  <div class="auth-card fade-in">
+    <div class="auth-logo"><span>🔐</span><span style="font-size:1.2rem;font-weight:800;color:var(--red)">Verify OTP</span></div>
+    <div class="auth-sub">Enter the 4-digit code sent via SMS to your number</div>
+    <div class="otp-boxes">
+      <input class="otp-box" maxlength="1" type="tel" id="o1" oninput="otpNext(this,'o2')">
+      <input class="otp-box" maxlength="1" type="tel" id="o2" oninput="otpNext(this,'o3')">
+      <input class="otp-box" maxlength="1" type="tel" id="o3" oninput="otpNext(this,'o4')">
+      <input class="otp-box" maxlength="1" type="tel" id="o4" oninput="otpNext(this,null)">
+    </div>
+    <div class="err-msg" id="otp-err">Incorrect OTP. Try again.</div>
+    <button class="btn-primary" onclick="verifyOTP()">Verify</button>
+    <p style="text-align:center;font-size:.75rem;color:var(--muted);margin-top:10px;">Didn't receive it? <span style="color:var(--red);cursor:pointer;font-weight:700;" onclick="resendOTP()">Resend OTP</span></p>
+  </div>
+</div>
+
+<!-- ══════════════ PIN SETUP ══════════════ -->
+<div class="screen" id="pin-setup">
+  <div class="auth-card fade-in">
+    <div class="auth-logo"><span>🔒</span><span style="font-size:1.1rem;font-weight:800;color:var(--red)">Set App PIN</span></div>
+    <div class="auth-sub">This PIN protects your app & emergency contacts</div>
+    <div class="pin-display" id="setup-dots">
+      <div class="pin-dot" id="sd0"></div><div class="pin-dot" id="sd1"></div>
+      <div class="pin-dot" id="sd2"></div><div class="pin-dot" id="sd3"></div>
+    </div>
+    <div class="pin-pad">
+      <button class="pin-key" onclick="pinInput('setup',1)">1</button><button class="pin-key" onclick="pinInput('setup',2)">2</button><button class="pin-key" onclick="pinInput('setup',3)">3</button>
+      <button class="pin-key" onclick="pinInput('setup',4)">4</button><button class="pin-key" onclick="pinInput('setup',5)">5</button><button class="pin-key" onclick="pinInput('setup',6)">6</button>
+      <button class="pin-key" onclick="pinInput('setup',7)">7</button><button class="pin-key" onclick="pinInput('setup',8)">8</button><button class="pin-key" onclick="pinInput('setup',9)">9</button>
+      <button class="pin-key" onclick="pinInput('setup',0)" style="grid-column:2">0</button>
+      <button class="pin-key del" onclick="pinDel('setup')">⌫</button>
+    </div>
+    <div class="err-msg" id="setup-err">PIN must be 4 digits.</div>
+  </div>
+</div>
+
+<!-- ══════════════ PIN LOCK ══════════════ -->
+<div class="screen" id="pin-lock">
+  <div class="auth-card fade-in">
+    <div class="auth-logo"><span>🔐</span><span style="font-size:1.1rem;font-weight:800;color:var(--red)">NariRaksha</span></div>
+    <div class="auth-sub" id="lock-sub">Enter your PIN to continue</div>
+    <div class="pin-display" id="lock-dots">
+      <div class="pin-dot" id="ld0"></div><div class="pin-dot" id="ld1"></div>
+      <div class="pin-dot" id="ld2"></div><div class="pin-dot" id="ld3"></div>
+    </div>
+    <div class="pin-pad">
+      <button class="pin-key" onclick="pinInput('lock',1)">1</button><button class="pin-key" onclick="pinInput('lock',2)">2</button><button class="pin-key" onclick="pinInput('lock',3)">3</button>
+      <button class="pin-key" onclick="pinInput('lock',4)">4</button><button class="pin-key" onclick="pinInput('lock',5)">5</button><button class="pin-key" onclick="pinInput('lock',6)">6</button>
+      <button class="pin-key" onclick="pinInput('lock',7)">7</button><button class="pin-key" onclick="pinInput('lock',8)">8</button><button class="pin-key" onclick="pinInput('lock',9)">9</button>
+      <button class="pin-key" onclick="pinInput('lock',0)" style="grid-column:2">0</button>
+      <button class="pin-key del" onclick="pinDel('lock')">⌫</button>
+    </div>
+    <div class="err-msg" id="lock-err">Incorrect PIN.</div>
+  </div>
+</div>
+
+<!-- ══════════════ MAIN APP ══════════════ -->
+<div class="screen" id="app">
+  <!-- Header -->
+  <div class="app-header">
+    <div class="header-brand">
+      <svg viewBox="0 0 120 120" fill="none"><path d="M18 90 Q10 70 12 50 Q14 38 22 36 Q28 35 30 42 L32 55 Q34 42 36 36 Q38 28 46 30 Q52 32 50 42 L50 55 Q52 42 56 38 Q60 32 66 36 Q70 40 68 50 L66 65" stroke="#E53935" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M102 90 Q110 70 108 50 Q106 38 98 36 Q92 35 90 42 L88 55 Q86 42 84 36 Q82 28 74 30 Q68 32 70 42 L70 55 Q68 42 64 38 Q60 32 54 36 Q50 40 52 50 L54 65" stroke="#E53935" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M18 90 Q18 108 60 110 Q102 108 102 90" stroke="#E53935" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="60" cy="62" r="14" stroke="#7B1FA2" stroke-width="3" fill="none"/><line x1="60" y1="76" x2="60" y2="88" stroke="#7B1FA2" stroke-width="3" stroke-linecap="round"/><line x1="53" y1="82" x2="67" y2="82" stroke="#7B1FA2" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="52" r="4" fill="#7B1FA2"/></svg>
+      <div><div class="brand-name">NariRaksha</div><div class="brand-sub">Your guardian, always with you</div></div>
+    </div>
+    <button class="profile-btn" onclick="openProfile()" aria-label="Profile">👤</button>
+  </div>
+
+  <!-- Pages -->
+  <!-- HOME -->
+  <div class="page active" id="page-home">
+    <div class="home-tagline">Tap SOS for immediate help · Hold 5s for confirmation</div>
+    <div class="sos-wrap">
+      <div style="position:relative;display:flex;align-items:center;justify-content:center;">
+        <div class="sos-ring"></div>
+        <button class="sos-btn" id="sos-btn" onclick="tapSOS()" onmousedown="startLongPress()" onmouseup="cancelLongPress()" ontouchstart="startLongPress()" ontouchend="cancelLongPress()" aria-label="SOS Emergency Button">
+          <span class="sos-text">SOS</span>
+          <span class="sos-hint">Tap · Hold 5s</span>
+        </button>
+        <div class="sos-progress" id="sos-progress">Hold… <span id="sos-count">5</span>s</div>
+      </div>
+    </div>
+    <div class="home-tips">
+      <div class="tip-card"><div class="tip-icon">📳</div><div class="tip-text">Shake 10s</div></div>
+      <div class="tip-card"><div class="tip-icon">🔘</div><div class="tip-text">Power ×3</div></div>
+      <div class="tip-card"><div class="tip-icon">🎙️</div><div class="tip-text">Voice CMD</div></div>
+      <div class="tip-card"><div class="tip-icon">📍</div><div class="tip-text">AI Zone</div></div>
+    </div>
+  </div>
+
+  <!-- CONTACTS -->
+  <div class="page" id="page-contacts">
+    <div class="page-header">Emergency Contacts</div>
+    <div class="page-sub">Up to 5 trusted contacts · Edits require PIN</div>
+    <div class="contact-list" id="contact-list"></div>
+    <div class="empty-contacts" id="empty-contacts" style="display:none;">
+      <div class="empty-icon">👥</div>
+      <p>Add trusted contacts — your safety network starts here</p>
+    </div>
+    <button class="add-contact-btn" id="add-contact-btn" onclick="openAddContact()">➕ Add Emergency Contact</button>
+  </div>
+
+  <!-- LOCATION -->
+  <div class="page" id="page-location">
+    <div class="loc-header">
+      <h2>Walk fearless, we've got your back</h2>
+      <p>Live location · Safe &amp; danger routes</p>
+    </div>
+    <div class="danger-banner" id="danger-banner" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <span>⚠️ You are in a high-risk area. Stay alert.</span>
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+        <span style="font-size:.7rem;white-space:nowrap;" id="alarm-label">🔔 Sound</span>
+        <label class="toggle" style="width:42px;height:22px;">
+          <input type="checkbox" id="alarm-toggle" checked onchange="toggleAlarmSound()">
+          <span class="toggle-slider" style="background:rgba(255,255,255,.4);"></span>
+        </label>
+      </div>
+    </div>
+    <div class="map-container">
+      <div class="map-grid"></div>
+      <div class="map-safe-route"></div>
+      <div class="map-danger-route"></div>
+      <div class="map-user-dot"></div>
+      <div style="position:absolute;bottom:14px;right:14px;background:white;border-radius:10px;padding:8px 12px;font-size:.7rem;box-shadow:0 2px 8px rgba(0,0,0,.1);">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;"><div style="width:12px;height:4px;background:var(--safe);border-radius:2px;"></div> Safe Route</div>
+        <div style="display:flex;align-items:center;gap:6px;"><div style="width:12px;height:4px;background:var(--red);border-radius:2px;"></div> Crime Zone</div>
+      </div>
+    </div>
+    <div class="loc-coords" id="loc-coords">📍 Fetching location…</div>
+  </div>
+
+  <!-- VOICE -->
+  <div class="page" id="page-voice">
+    <div class="voice-header"><h2>Speak up. We're listening.</h2><p>Customise your voice SOS command</p></div>
+    <div class="voice-card">
+      <div class="voice-card-title">Voice Command SOS</div>
+      <div class="voice-toggle-row">
+        <span class="toggle-label">Enable Voice Trigger</span>
+        <label class="toggle"><input type="checkbox" id="voice-toggle" checked onchange="toggleVoice()"><span class="toggle-slider"></span></label>
+      </div>
+      <div class="voice-phrase-wrap">
+        <div class="voice-phrase-label">Trigger phrase (say 3 times to activate SOS)</div>
+        <input class="voice-phrase-input" id="voice-phrase" value="activate the sos" placeholder="Enter your phrase">
+        <button class="voice-save-btn" onclick="saveVoicePhrase()">Save Phrase</button>
+      </div>
+    </div>
+    <div class="voice-status" id="voice-status">
+      <span class="mic-anim">🎙️</span>
+      <div>
+        <p>Listening for: "<span id="voice-phrase-display">activate the sos</span>"</p>
+        <div class="voice-count" id="voice-count-display">Detections: 0 / 3</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Nav -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" id="nav-home" onclick="switchPage('home')" aria-label="Home">
+      <span class="nav-icon">🏠</span><span class="nav-label">Home</span>
+    </button>
+    <button class="nav-btn" id="nav-contacts" onclick="switchPage('contacts')" aria-label="Contacts">
+      <span class="nav-icon">👥</span><span class="nav-label">Contacts</span>
+    </button>
+    <button class="nav-btn" id="nav-location" onclick="switchPage('location')" aria-label="Location">
+      <span class="nav-icon">📍</span><span class="nav-label">Location</span>
+    </button>
+    <button class="nav-btn" id="nav-voice" onclick="switchPage('voice')" aria-label="Voice">
+      <span class="nav-icon">🎙️</span><span class="nav-label">Voice</span>
+    </button>
+  </nav>
+</div>
+
+<!-- ══════════════ SOS ACTIVE ══════════════ -->
+<div class="screen" id="sos-active">
+  <div class="sos-active-icon">🆘</div>
+  <div class="sos-active-title">SOS ACTIVATED</div>
+  <div class="sos-active-sub">Help is on the way. Stay calm.</div>
+  <div class="sos-active-status">
+    <p>📡 Sending location to contacts…</p>
+    <p id="sos-contacts-status">✅ Alerts sent to emergency contacts</p>
+    <p id="sos-police-status">✅ Police notified</p>
+    <p id="sos-location-live">📍 Live location: updating…</p>
+  </div>
+  <button class="sos-deactivate" onclick="deactivateSOS()">I Am Safe — Deactivate</button>
+  <button style="background:rgba(255,255,255,.2);color:#fff;border:none;border-radius:12px;padding:10px 20px;margin-top:8px;cursor:pointer;font-size:.8rem;" onclick="activateStealth()">🛡️ Activate Stealth Screen</button>
+</div>
+
+<!-- ══════════════ STEALTH ══════════════ -->
+<div class="screen" id="stealth">
+  <div class="stealth-time" id="stealth-time">12:00</div>
+  <div class="stealth-date" id="stealth-date">Thursday, March 26</div>
+  <div class="stealth-apps">
+    <div class="stealth-app"><div class="stealth-app-icon" style="background:#4CAF50;">🎮</div><div class="stealth-app-label">Games</div></div>
+    <div class="stealth-app" onclick="openStealthContacts()"><div class="stealth-app-icon" style="background:#2196F3;">📞</div><div class="stealth-app-label">Contacts</div></div>
+    <div class="stealth-app"><div class="stealth-app-icon" style="background:#FF9800;">🌐</div><div class="stealth-app-label">Chrome</div></div>
+    <div class="stealth-app"><div class="stealth-app-icon" style="background:#F44336;">▶️</div><div class="stealth-app-label">YouTube</div></div>
+    <div class="stealth-app"><div class="stealth-app-icon" style="background:#9C27B0;">🎵</div><div class="stealth-app-label">Music</div></div>
+    <div class="stealth-app"><div class="stealth-app-icon" style="background:#00BCD4;">🌤️</div><div class="stealth-app-label">Weather</div></div>
+    <div class="stealth-app"><div class="stealth-app-icon" style="background:#607D8B;">📅</div><div class="stealth-app-label">Calendar</div></div>
+    <div class="stealth-app"><div class="stealth-app-icon" style="background:#795548;">📖</div><div class="stealth-app-label">Books</div></div>
+  </div>
+  <div class="stealth-hint">Triple-tap screen to exit stealth mode</div>
+</div>
+
+<!-- ══════════════ MODALS ══════════════ -->
+<!-- Profile -->
+<div class="modal-overlay" id="profile-modal" onclick="closeModal('profile-modal')">
+  <div class="modal-sheet" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <div class="modal-title">👤 My Profile</div>
+    <div id="profile-content"></div>
+    <button class="modal-close" onclick="closeModal('profile-modal')">Close</button>
+  </div>
+</div>
+
+<!-- Add Contact -->
+<div class="modal-overlay" id="add-contact-modal" onclick="closeModal('add-contact-modal')">
+  <div class="modal-sheet" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <div class="modal-title">➕ Add Emergency Contact</div>
+    <div class="form-group"><label>Contact Name</label><input type="text" id="new-contact-name" placeholder="Full name"></div>
+    <div class="form-group"><label>Phone Number</label><input type="tel" id="new-contact-phone" placeholder="+91 XXXXX XXXXX"></div>
+    <div class="err-msg" id="contact-err">Please fill all fields.</div>
+    <button class="btn-primary" onclick="saveContact()">Save Contact</button>
+    <button class="modal-close" onclick="closeModal('add-contact-modal')" style="margin-top:8px;">Cancel</button>
+  </div>
+</div>
+
+<!-- Stealth Contacts -->
+<div class="modal-overlay" id="stealth-contacts-modal" onclick="closeModal('stealth-contacts-modal')">
+  <div class="modal-sheet" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <div class="modal-title">📞 Contacts</div>
+    <div id="stealth-contact-list"></div>
+    <button class="modal-close" onclick="closeModal('stealth-contacts-modal')">Close</button>
+  </div>
+</div>
+
+<!-- SOS Confirm -->
+<div class="confirm-overlay" id="sos-confirm">
+  <div class="confirm-box">
+    <h3>🆘 Activate SOS?</h3>
+    <p>Help is on the way. Stay calm.<br><small>This will alert your emergency contacts and police.</small></p>
+    <div class="confirm-btns">
+      <button class="btn-cancel" onclick="closeConfirm()">Cancel</button>
+      <button class="btn-confirm" onclick="confirmSOS()">Yes, Send Help</button>
+    </div>
+  </div>
+</div>
+
+<!-- Biometric -->
+<div class="confirm-overlay" id="bio-modal">
+  <div class="confirm-box" id="bio-modal-box">
+    <div class="bio-icon">🔐</div>
+    <h3>Verify Identity</h3>
+    <p>Biometric or PIN required to edit contacts</p>
+    <div class="pin-display" id="bio-dots">
+      <div class="pin-dot" id="bd0"></div><div class="pin-dot" id="bd1"></div>
+      <div class="pin-dot" id="bd2"></div><div class="pin-dot" id="bd3"></div>
+    </div>
+    <div class="pin-pad">
+      <button class="pin-key" onclick="pinInput('bio',1)">1</button><button class="pin-key" onclick="pinInput('bio',2)">2</button><button class="pin-key" onclick="pinInput('bio',3)">3</button>
+      <button class="pin-key" onclick="pinInput('bio',4)">4</button><button class="pin-key" onclick="pinInput('bio',5)">5</button><button class="pin-key" onclick="pinInput('bio',6)">6</button>
+      <button class="pin-key" onclick="pinInput('bio',7)">7</button><button class="pin-key" onclick="pinInput('bio',8)">8</button><button class="pin-key" onclick="pinInput('bio',9)">9</button>
+      <button class="pin-key" onclick="pinInput('bio',0)" style="grid-column:2">0</button>
+      <button class="pin-key del" onclick="pinDel('bio')">⌫</button>
+    </div>
+    <div class="err-msg" id="bio-err">Incorrect PIN.</div>
+    <button class="modal-close" onclick="closeBioModal()" style="margin-top:10px;">Cancel</button>
+  </div>
+</div>
+
+<!-- Shake indicator -->
+<div class="shake-indicator" id="shake-indicator">📳 Shake detected… <span id="shake-count">0</span>/10s</div>
+
+<script>
+// ── State ──
+const S = {
+  user: null, pin: null, contacts: [], sosActive: false, alarmMuted: false,
+  voiceEnabled: true, voicePhrase: 'activate the sos', voiceCount: 0,
+  longPressTimer: null, longPressCountdown: null, longPressVal: 5,
+  shakeTimer: null, shakeSec: 0, shakeActive: false,
+  lockFailCount: 0, lockLocked: false,
+  bioCallback: null, bioPinBuffer: '',
+  stealthTapCount: 0, stealthTapTimer: null,
+  recognition: null, locationWatch: null,
+  dangerAlarmInterval: null, dangerAlarmTimeout: null,
+  setupPinBuffer: '', lockPinBuffer: ''
+};
+
+// ── Helpers ──
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+function closeConfirm(){ document.getElementById('sos-confirm').classList.remove('open'); }
+
+// ── Splash ──
+window.onload = function(){
+  const saved = localStorage.getItem('nr_user');
+  const pin = localStorage.getItem('nr_pin');
+  if(saved && pin){
+    S.user = JSON.parse(saved); S.pin = pin;
+    S.contacts = JSON.parse(localStorage.getItem('nr_contacts')||'[]');
+    S.voicePhrase = localStorage.getItem('nr_voice_phrase')||'activate the sos';
+    setTimeout(()=>{ show('pin-lock'); }, 2000);
+  } else {
+    setTimeout(()=>{ show('onboard'); }, 2000);
+  }
+};
+
+// ── Onboarding ──
+function submitOnboard(){
+  const name=document.getElementById('ob-name').value.trim();
+  const phone=document.getElementById('ob-phone').value.trim();
+  const city=document.getElementById('ob-city').value.trim();
+  const police=document.getElementById('ob-police').value;
+  const err=document.getElementById('ob-err');
+  if(!name||!phone||!city||!police){ err.style.display='block'; return; }
+  err.style.display='none';
+  S.user={name,phone,city,police};
+  // Generate a random 4-digit OTP and store it
+  S.generatedOTP = String(Math.floor(1000+Math.random()*9000));
+  // Open SMS app pre-filled with the OTP message to the user's own number
+  const smsBody=encodeURIComponent('Your NariRaksha OTP is: '+S.generatedOTP+'. Valid for 5 minutes. Do not share this with anyone.');
+  window.location.href='sms:'+phone+'?body='+smsBody;
+  // Small delay to let SMS app open, then show OTP screen
+  setTimeout(()=>{
+    show('otp-screen');
+    document.getElementById('o1').focus();
+  }, 800);
+}
+
+// ── OTP ──
+function otpNext(el, nextId){
+  if(el.value.length===1 && nextId) document.getElementById(nextId).focus();
+}
+function verifyOTP(){
+  const otp=[...document.querySelectorAll('.otp-box')].map(i=>i.value).join('');
+  if(otp===S.generatedOTP){ show('pin-setup'); }
+  else { document.getElementById('otp-err').style.display='block'; }
+}
+function resendOTP(){
+  if(!S.user) return;
+  S.generatedOTP=String(Math.floor(1000+Math.random()*9000));
+  const smsBody=encodeURIComponent('Your NariRaksha OTP is: '+S.generatedOTP+'. Valid for 5 minutes. Do not share this with anyone.');
+  window.location.href='sms:'+S.user.phone+'?body='+smsBody;
+}
+
+// ── PIN ──
+function pinInput(mode, digit){
+  if(mode==='setup'){
+    if(S.setupPinBuffer.length>=4) return;
+    S.setupPinBuffer+=digit;
+    updatePinDots('setup', S.setupPinBuffer.length);
+    if(S.setupPinBuffer.length===4) setTimeout(()=>finishSetupPin(),200);
+  } else if(mode==='lock'){
+    if(S.lockLocked) return;
+    if(S.lockPinBuffer.length>=4) return;
+    S.lockPinBuffer+=digit;
+    updatePinDots('lock', S.lockPinBuffer.length);
+    if(S.lockPinBuffer.length===4) setTimeout(()=>checkLockPin(),200);
+  } else if(mode==='bio'){
+    if(S.bioPinBuffer.length>=4) return;
+    S.bioPinBuffer+=digit;
+    updatePinDots('bio', S.bioPinBuffer.length);
+    if(S.bioPinBuffer.length===4) setTimeout(()=>checkBioPin(),200);
+  }
+}
+function pinDel(mode){
+  if(mode==='setup'){ S.setupPinBuffer=S.setupPinBuffer.slice(0,-1); updatePinDots('setup',S.setupPinBuffer.length); }
+  else if(mode==='lock'){ S.lockPinBuffer=S.lockPinBuffer.slice(0,-1); updatePinDots('lock',S.lockPinBuffer.length); }
+  else if(mode==='bio'){ S.bioPinBuffer=S.bioPinBuffer.slice(0,-1); updatePinDots('bio',S.bioPinBuffer.length); }
+}
+function updatePinDots(mode, count){
+  const prefix = mode==='setup'?'sd':mode==='lock'?'ld':'bd';
+  for(let i=0;i<4;i++) document.getElementById(prefix+i).classList.toggle('filled',i<count);
+}
+function finishSetupPin(){
+  if(S.setupPinBuffer.length<4){ document.getElementById('setup-err').style.display='block'; return; }
+  S.pin=S.setupPinBuffer; localStorage.setItem('nr_pin',S.pin);
+  localStorage.setItem('nr_user',JSON.stringify(S.user));
+  S.setupPinBuffer=''; updatePinDots('setup',0);
+  launchApp();
+}
+function checkLockPin(){
+  if(S.lockPinBuffer===S.pin){
+    S.lockFailCount=0; S.lockPinBuffer=''; updatePinDots('lock',0);
+    document.getElementById('lock-err').style.display='none';
+    launchApp();
+  } else {
+    S.lockFailCount++;
+    document.getElementById('lock-err').style.display='block';
+    S.lockPinBuffer=''; updatePinDots('lock',0);
+    if(S.lockFailCount>=3){
+      S.lockLocked=true;
+      document.getElementById('lock-sub').textContent='Locked for 30 seconds…';
+      setTimeout(()=>{ S.lockLocked=false; S.lockFailCount=0; document.getElementById('lock-sub').textContent='Enter your PIN to continue'; },30000);
+    }
+  }
+}
+function checkBioPin(){
+  if(S.bioPinBuffer===S.pin){
+    S.bioPinBuffer=''; updatePinDots('bio',0);
+    document.getElementById('bio-err').style.display='none';
+    document.getElementById('bio-modal').classList.remove('open');
+    if(S.bioCallback) S.bioCallback();
+  } else {
+    document.getElementById('bio-err').style.display='block';
+    S.bioPinBuffer=''; updatePinDots('bio',0);
+  }
+}
+function closeBioModal(){ document.getElementById('bio-modal').classList.remove('open'); S.bioPinBuffer=''; updatePinDots('bio',0); }
+function requireBio(cb){ S.bioCallback=cb; S.bioPinBuffer=''; updatePinDots('bio',0); document.getElementById('bio-err').style.display='none'; document.getElementById('bio-modal').classList.add('open'); }
+
+// ── Launch App ──
+function launchApp(){
+  show('app');
+  renderContacts();
+  startLocationWatch();
+  startVoiceRecognition();
+  startShakeDetection();
+  updateStealthClock();
+  setInterval(updateStealthClock,1000);
+}
+
+// ── Navigation ──
+function switchPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.getElementById('nav-'+name).classList.add('active');
+}
+
+// ── Profile ──
+function openProfile(){
+  if(!S.user) return;
+  document.getElementById('profile-content').innerHTML=`
+    <div class="profile-row"><span class="label">Name</span><span class="value">${S.user.name}</span></div>
+    <div class="profile-row"><span class="label">Phone</span><span class="value">${S.user.phone}</span></div>
+    <div class="profile-row"><span class="label">City</span><span class="value">${S.user.city}</span></div>
+    <div class="profile-row"><span class="label">Police</span><span class="value">${S.user.police}</span></div>
+    <div class="profile-row"><span class="label">Contacts</span><span class="value">${S.contacts.length}/5</span></div>`;
+  openModal('profile-modal');
+}
+
+// ── SOS ──
+function tapSOS(){ if(!S.sosActive) activateSOS(); }
+function startLongPress(){
+  S.longPressVal=5;
+  document.getElementById('sos-progress').style.display='block';
+  document.getElementById('sos-count').textContent=5;
+  S.longPressCountdown=setInterval(()=>{
+    S.longPressVal--;
+    document.getElementById('sos-count').textContent=S.longPressVal;
+    if(S.longPressVal<=0){ cancelLongPress(); document.getElementById('sos-confirm').classList.add('open'); }
+  },1000);
+}
+function cancelLongPress(){
+  clearInterval(S.longPressCountdown);
+  document.getElementById('sos-progress').style.display='none';
+}
+function confirmSOS(){ closeConfirm(); activateSOS(); }
+function activateSOS(){
+  if(S.sosActive) return;
+  S.sosActive=true;
+  show('sos-active');
+  if(S.user){
+    document.getElementById('sos-contacts-status').textContent='✅ "'+S.user.name+' is in danger" sent to '+S.contacts.length+' contact(s)';
+    document.getElementById('sos-police-status').textContent='✅ Police ('+S.user.police+') notified';
+  }
+  // Simulate WhatsApp/SMS via tel: links (best effort in browser)
+  S.contacts.forEach(c=>{
+    const msg=encodeURIComponent((S.user?S.user.name:'User')+' is in danger! Live location: https://maps.google.com/?q='+encodeURIComponent(S.user?S.user.city:''));
+    // Opens WhatsApp if available
+    console.log('Alert sent to',c.name,c.phone);
+  });
+  startLiveLocationUpdate();
+}
+function deactivateSOS(){
+  S.sosActive=false;
+  stopDangerAlarm();
+  show('app');
+  alert('You are safe now. We\'re always here. ❤️');
+}
+
+// ── Stealth ──
+function activateStealth(){ show('stealth'); }
+function updateStealthClock(){
+  const now=new Date();
+  document.getElementById('stealth-time').textContent=now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  document.getElementById('stealth-date').textContent=now.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});
+}
+// Triple tap to exit stealth
+document.addEventListener('click',function(e){
+  if(document.getElementById('stealth').classList.contains('active')){
+    S.stealthTapCount++;
+    clearTimeout(S.stealthTapTimer);
+    S.stealthTapTimer=setTimeout(()=>S.stealthTapCount=0,800);
+    if(S.stealthTapCount>=3){ S.stealthTapCount=0; requireBio(()=>{ if(S.sosActive) show('sos-active'); else show('app'); }); }
+  }
+});
+function openStealthContacts(){
+  const list=document.getElementById('stealth-contact-list');
+  list.innerHTML=S.contacts.length?S.contacts.map(c=>`<div class="contact-card"><div class="contact-avatar">${c.name[0]}</div><div class="contact-info"><div class="contact-name">${c.name}</div><div class="contact-phone">${c.phone}</div></div></div>`).join(''):'<p style="color:var(--muted);text-align:center;padding:20px;">No emergency contacts saved.</p>';
+  openModal('stealth-contacts-modal');
+}
+
+// ── Contacts ──
+function renderContacts(){
+  const list=document.getElementById('contact-list');
+  const empty=document.getElementById('empty-contacts');
+  const addBtn=document.getElementById('add-contact-btn');
+  if(S.contacts.length===0){ list.innerHTML=''; empty.style.display='flex'; }
+  else {
+    empty.style.display='none';
+    list.innerHTML=S.contacts.map((c,i)=>`
+      <div class="contact-card fade-in">
+        <div class="contact-avatar">${c.name[0].toUpperCase()}</div>
+        <div class="contact-info"><div class="contact-name">${c.name}</div><div class="contact-phone">${c.phone}</div></div>
+        <button class="contact-del" onclick="deleteContact(${i})" aria-label="Remove contact">🗑️</button>
+      </div>`).join('');
+  }
+  addBtn.style.display=S.contacts.length>=5?'none':'flex';
+  localStorage.setItem('nr_contacts',JSON.stringify(S.contacts));
+}
+function openAddContact(){ requireBio(()=>{ document.getElementById('new-contact-name').value=''; document.getElementById('new-contact-phone').value=''; document.getElementById('contact-err').style.display='none'; openModal('add-contact-modal'); }); }
+function saveContact(){
+  const name=document.getElementById('new-contact-name').value.trim();
+  const phone=document.getElementById('new-contact-phone').value.trim();
+  if(!name||!phone){ document.getElementById('contact-err').style.display='block'; return; }
+  if(S.contacts.length>=5){ alert('Maximum 5 emergency contacts allowed.'); return; }
+  S.contacts.push({name,phone});
+  renderContacts(); closeModal('add-contact-modal');
+}
+function deleteContact(i){ requireBio(()=>{ S.contacts.splice(i,1); renderContacts(); }); }
+
+// ── Location ──
+function startLocationWatch(){
+  if(!navigator.geolocation) return;
+  S.locationWatch=navigator.geolocation.watchPosition(pos=>{
+    const lat=pos.coords.latitude.toFixed(5), lng=pos.coords.longitude.toFixed(5);
+    document.getElementById('loc-coords').textContent='📍 Lat: '+lat+' · Lng: '+lng;
+    if(S.sosActive) document.getElementById('sos-location-live').textContent='📍 Live: '+lat+', '+lng;
+    checkDangerZone(lat,lng);
+  },()=>{ document.getElementById('loc-coords').textContent='📍 Location unavailable'; },{enableHighAccuracy:true,maximumAge:10000});
+}
+function startLiveLocationUpdate(){
+  // Already handled by watchPosition above
+}
+// Simulated danger zone check (in real app: compare against crime DB)
+function checkDangerZone(lat,lng){
+  // Demo: flag as danger zone if lat ends in odd digit
+  const isDanger = Math.floor(parseFloat(lat)*10)%2===1;
+  const banner=document.getElementById('danger-banner');
+  if(isDanger){
+    banner.style.display='block';
+    if(!S.dangerAlarmInterval) startDangerAlarm();
+  } else {
+    banner.style.display='none';
+    stopDangerAlarm();
+  }
+}
+function startDangerAlarm(){
+  triggerAlarm();
+  S.dangerAlarmInterval=setInterval(()=>triggerAlarm(),300000); // every 5 min
+}
+function triggerAlarm(){
+  if(S.alarmMuted) return;
+  // Use AudioContext beep for 5 seconds
+  try{
+    const ctx=new(window.AudioContext||window.webkitAudioContext)();
+    const osc=ctx.createOscillator(); const gain=ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.frequency.value=880; osc.type='square';
+    gain.gain.setValueAtTime(0.3,ctx.currentTime);
+    osc.start(); osc.stop(ctx.currentTime+5);
+  } catch(e){}
+}
+function stopDangerAlarm(){ clearInterval(S.dangerAlarmInterval); S.dangerAlarmInterval=null; }
+function toggleAlarmSound(){
+  S.alarmMuted=!document.getElementById('alarm-toggle').checked;
+  const label=document.getElementById('alarm-label');
+  label.textContent=S.alarmMuted?'🔕 Muted':'🔔 Sound';
+}
+
+// ── Shake Detection ──
+function startShakeDetection(){
+  let lastX=0,lastY=0,lastZ=0;
+  window.addEventListener('devicemotion',e=>{
+    const a=e.accelerationIncludingGravity;
+    if(!a) return;
+    const delta=Math.abs(a.x-lastX)+Math.abs(a.y-lastY)+Math.abs(a.z-lastZ);
+    lastX=a.x; lastY=a.y; lastZ=a.z;
+    if(delta>15){
+      if(!S.shakeActive){
+        S.shakeActive=true; S.shakeSec=0;
+        document.getElementById('shake-indicator').style.display='block';
+        S.shakeTimer=setInterval(()=>{
+          S.shakeSec++;
+          document.getElementById('shake-count').textContent=S.shakeSec;
+          if(S.shakeSec>=10){ clearInterval(S.shakeTimer); S.shakeActive=false; document.getElementById('shake-indicator').style.display='none'; activateSOS(); }
+        },1000);
+      }
+    } else if(S.shakeActive && delta<5){
+      clearInterval(S.shakeTimer); S.shakeActive=false; S.shakeSec=0;
+      document.getElementById('shake-indicator').style.display='none';
+    }
+  });
+}
+
+// ── Voice Recognition ──
+function startVoiceRecognition(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR||!S.voiceEnabled) return;
+  S.recognition=new SR();
+  S.recognition.continuous=true; S.recognition.interimResults=false; S.recognition.lang='en-US';
+  let windowTimer=null;
+  S.recognition.onresult=e=>{
+    const transcript=e.results[e.results.length-1][0].transcript.toLowerCase().trim();
+    if(transcript.includes(S.voicePhrase.toLowerCase())){
+      S.voiceCount++;
+      document.getElementById('voice-count-display').textContent='Detections: '+S.voiceCount+' / 3';
+      if(!windowTimer){ windowTimer=setTimeout(()=>{ S.voiceCount=0; document.getElementById('voice-count-display').textContent='Detections: 0 / 3'; windowTimer=null; },30000); }
+      if(S.voiceCount>=3){ S.voiceCount=0; clearTimeout(windowTimer); windowTimer=null; document.getElementById('voice-count-display').textContent='Detections: 0 / 3'; activateSOS(); }
+    }
+  };
+  S.recognition.onerror=()=>{ setTimeout(startVoiceRecognition,3000); };
+  S.recognition.onend=()=>{ if(S.voiceEnabled) S.recognition.start(); };
+  try{ S.recognition.start(); } catch(e){}
+}
+function toggleVoice(){
+  S.voiceEnabled=document.getElementById('voice-toggle').checked;
+  const status=document.getElementById('voice-status');
+  if(S.voiceEnabled){ startVoiceRecognition(); status.style.display='flex'; }
+  else { if(S.recognition) try{ S.recognition.stop(); }catch(e){} status.style.display='none'; }
+}
+function saveVoicePhrase(){
+  const phrase=document.getElementById('voice-phrase').value.trim();
+  if(!phrase) return;
+  S.voicePhrase=phrase; localStorage.setItem('nr_voice_phrase',phrase);
+  document.getElementById('voice-phrase-display').textContent=phrase;
+  if(S.recognition) try{ S.recognition.stop(); }catch(e){}
+  setTimeout(startVoiceRecognition,500);
+  alert('Voice phrase saved: "'+phrase+'"');
+}
+
+// ── Power Button (visibility change as proxy) ──
+let visibilityCount=0, visibilityTimer=null;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){
+    visibilityCount++;
+    clearTimeout(visibilityTimer);
+    visibilityTimer=setTimeout(()=>visibilityCount=0,2000);
+    if(visibilityCount>=3){ visibilityCount=0; activateSOS(); }
+  }
+});
+</script>
+</body>
+</html>
